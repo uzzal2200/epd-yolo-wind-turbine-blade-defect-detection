@@ -1,0 +1,16 @@
+# The six YOLO baselines EPD-YOLO is compared against in the paper.
+# `weights` is the pretrained checkpoint Ultralytics will download/load
+# for that family; `key` is what you pass to `--model` in train.py.
+baselines:
+  - key: yolov5n
+    weights: yolov5n.pt
+  - key: yolov8n
+    weights: yolov8n.pt
+  - key: yolov10n
+    weights: yolov10n.pt
+  - key: yolov11n
+    weights: yolo11n.pt
+  - key: yolov12n
+    weights: yolo12n.pt
+  - key: yolo26n
+    weights: yolo26n.pt   # also the pretrained base for epd_yolo26n

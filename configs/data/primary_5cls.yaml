@@ -1,0 +1,9 @@
+# Primary dataset (Zhao et al.), rebuilt to 5 classes with `ff` dropped.
+# Point `path` at the folder produced by `scripts/prepare_primary_dataset.py`
+# (or pass --data-yaml directly to train.py once you've built it yourself).
+path: /path/to/primary_dataset_5cls
+train: train/images
+val: val/images
+test: test/images
+nc: 5
+names: [blade, corrosion, crack, hole, spalling]

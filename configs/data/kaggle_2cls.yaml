@@ -1,0 +1,8 @@
+# Secondary / cross-dataset evaluation set (Kaggle, NordTank-style blade images).
+# Point `path` at wherever you've unpacked the Kaggle dataset.
+path: /path/to/kaggle_dataset
+train: train/images
+val: val/images
+test: test/images
+nc: 2
+names: [dirt, damage]

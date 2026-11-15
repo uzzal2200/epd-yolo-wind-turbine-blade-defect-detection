@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+runs/
+*.pt
+*.png
+*.jpg
+*.csv
+*.tex
+!configs/**/*.yaml
+.ipynb_checkpoints/
+*.egg-info/
+build/
+dist/
