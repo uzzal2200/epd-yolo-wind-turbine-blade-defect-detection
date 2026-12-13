@@ -47,6 +47,28 @@ def _nc_and_names_from_data_yaml(data_yaml_path):
     return data["nc"], data["names"]
 
 
+def load_pretrained(model, weights):
+    """Copy COCO weights, shifting stock layer indices >= 15 by +2.
+
+    EPD-YOLO inserts two layers (lateral conv, MEPE) before stock layer 15, so
+    a plain key match would miss the later neck layers and the detection head.
+    Raises if the weights cannot be loaded (no silent from-scratch training).
+    """
+    source = YOLO(weights).model.float().state_dict()
+    target = model.model.state_dict()
+    matched = {}
+    for key, value in source.items():
+        parts = key.split(".")
+        if int(parts[1]) >= 15:
+            parts[1] = str(int(parts[1]) + 2)
+        new_key = ".".join(parts)
+        if new_key in target and target[new_key].shape == value.shape:
+            matched[new_key] = value
+    model.model.load_state_dict(matched, strict=False)
+    model.ckpt = {"model": model.model}  # makes .train() keep these weights
+    print(f"[epd_yolo] Transferred {len(matched)}/{len(target)} tensors from {weights}")
+
+
 def build_model(model_key: str, data_yaml_path: str, work_dir: str = ".") -> YOLO:
     """Construct a (randomly-initialized-head, pretrained-backbone) YOLO model.
 
@@ -71,11 +93,7 @@ def build_model(model_key: str, data_yaml_path: str, work_dir: str = ".") -> YOL
             f.write(arch_text)
 
         model = YOLO(patched_path)
-        try:
-            model.load("yolo26n.pt")
-            print("[epd_yolo] Loaded pretrained yolo26n.pt backbone weights.")
-        except Exception as exc:
-            print(f"[epd_yolo] Notice: could not load yolo26n.pt ({exc}); training from scratch init.")
+        load_pretrained(model, "yolo26n.pt")
         return model
 
     if model_key not in BASELINE_WEIGHTS:
@@ -106,8 +124,9 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--model", required=True, help="epd_yolo26n, or one of: " + ", ".join(BASELINE_WEIGHTS))
     p.add_argument("--data", required=True, help="path to a data.yaml (see configs/data/)")
-    p.add_argument("--hp", default="default", choices=["novel", "augmented", "default"],
+    p.add_argument("--hp", default="paper", choices=["paper"],
                     help="named hyperparameter preset (see hyperparams.py)")
+    p.add_argument("--seed", type=int, default=42)
     p.add_argument("--epochs", type=int, default=100)
     p.add_argument("--batch", type=int, default=16)
     p.add_argument("--imgsz", type=int, default=640)
@@ -123,6 +142,7 @@ def main():
     train_kwargs.update(parse_kv_overrides(args.train_kwargs))
     train_kwargs.update(dict(
         data=args.data,
+        seed=args.seed,
         epochs=args.epochs,
         batch=args.batch,
         imgsz=args.imgsz,

@@ -1,6 +1,6 @@
 """MEPE edge-response visualization.
 
-Shows what the MEPE module's internal 4-directional gradient bank
+Shows what the MEPE module's internal 3-directional gradient bank
 responds to on a given image: input, gradient-energy heatmap, and an
 overlay. This visualizes the *edge-perception* mechanism itself (a
 standalone ``MEPE`` instance run on the raw image), not a trained
@@ -44,7 +44,7 @@ def visualize_mepe_edge_response(img_path, out_path="mepe_edge_visualization.png
     axes[0].axis("off")
 
     im = axes[1].imshow(edge_map, cmap="magma")
-    axes[1].set_title("MEPE 4-Directional Gradient Energy", fontsize=11, fontweight="bold")
+    axes[1].set_title("MEPE 3-Directional Gradient Energy", fontsize=11, fontweight="bold")
     axes[1].axis("off")
     plt.colorbar(im, ax=axes[1], fraction=0.046, pad=0.04)
 

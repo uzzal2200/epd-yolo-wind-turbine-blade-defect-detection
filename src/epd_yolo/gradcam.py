@@ -65,19 +65,12 @@ class GradCAM:
         self.model.zero_grad(set_to_none=True)
         preds = self.model(x)
 
-        # Ultralytics' raw detect-head output: a tensor of shape
-        # (batch, 4 + nc, num_anchors) for an end-to-end / single-output head,
-        # or a tuple whose first element is that tensor.
-        raw = preds[0] if isinstance(preds, (tuple, list)) else preds
-        box_conf = raw[:, 4:, :]  # per-class scores across all anchors
-        scores = box_conf.amax(dim=1)  # best class score per anchor
-        mask = scores > conf_thres
-        if mask.any():
-            target = scores[mask].sum()
-        else:
-            # Nothing confidently detected: fall back to the single best anchor
-            # so the backward pass still has something to flow through.
-            target = scores.amax()
+        # End-to-end head in eval mode returns (decoded, raw_dict); use the
+        # one-to-one branch logits (pre-sigmoid), as in Eq. (9).
+        raw = preds[1]
+        raw = raw.get("one2one", raw)
+        logits = raw["scores"][0]               # (nc, num_anchors)
+        target = logits.flatten().amax()        # highest-scoring instance
         target.backward()
 
         activations = self._activations.detach()
@@ -90,10 +83,10 @@ class GradCAM:
         return cam.cpu().numpy()
 
 
-def run_gradcam(weights, image_path, layer_path="model.model[15]", out="gradcam.png", imgsz=640):
+def run_gradcam(weights, image_path, layer_path="model.model[8]", out="gradcam.png", imgsz=640):
     """CLI-friendly wrapper: loads ``weights``, resolves ``layer_path`` by
     indexing into the Ultralytics model's ``.model`` ``nn.Sequential``
-    (e.g. ``"15"`` for layer 15, the MEPE layer in ``epd_yolo26n.yaml``),
+    (``"8"`` is the P5 C3k2_DCN_MPCA block),
     runs Grad-CAM on ``image_path`` and saves an overlay to ``out``.
     """
     register_epd_modules()
@@ -129,7 +122,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--weights", required=True)
     p.add_argument("--image", required=True)
-    p.add_argument("--layer", default="15", help="index into model.model[...] to hook (default: 15, the MEPE layer)")
+    p.add_argument("--layer", default="8", help="index into model.model[...] (default: 8, P5 DCN block)")
     p.add_argument("--out", default="gradcam.png")
     p.add_argument("--imgsz", type=int, default=640)
     args = p.parse_args()
